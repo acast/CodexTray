@@ -27,9 +27,9 @@ cat > "$APP_DIR/Contents/Info.plist" <<EOF
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>0.2.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>
@@ -39,16 +39,15 @@ cat > "$APP_DIR/Contents/Info.plist" <<EOF
 EOF
 
 cd "$ROOT_DIR"
-pkill -f "$APP_BIN" >/dev/null 2>&1 || true
-if [[ -f "$LAUNCH_PLIST" ]]; then
-  launchctl bootout "gui/$(id -u)" "$LAUNCH_PLIST" >/dev/null 2>&1 || true
-fi
+swift build -c release
 
-swift build
-cp "$ROOT_DIR/.build/debug/CodexTray" "$APP_BIN.new"
-mv "$APP_BIN.new" "$APP_BIN"
-chmod +x "$APP_BIN"
+for target in "$APP_BIN" "$ROOT_DIR/dist/CodexTray.app/Contents/MacOS/CodexTray"; do
+  [[ -d "${target:h}" ]] || continue
+  pkill -f "^$target$" >/dev/null 2>&1 || true
+  cp "$ROOT_DIR/.build/release/CodexTray" "$target.new"
+  mv "$target.new" "$target"
+done
 
 if [[ -f "$LAUNCH_PLIST" ]]; then
-  zsh "$ROOT_DIR/install-autostart.sh"
+  open "$APP_DIR"
 fi
